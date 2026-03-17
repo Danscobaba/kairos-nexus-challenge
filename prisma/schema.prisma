@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+enum ApplicationStatus {
+  APPLIED
+  INTERVIEWING
+  CONTRACTED
+  COMPLETED
+  CLOSED
+}
+
+enum UserRole {
+  APPLICANT
+  COMPANY
+  ADMIN
+}
+
+// ─────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  password     String
+  role         UserRole       @default(APPLICANT)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  applications  Application[]
+  statusChanges StatusHistory[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+model Application {
+  id           String            @id @default(cuid())
+  jobTitle     String
+  companyName  String
+  applicantId  String
+  status       ApplicationStatus @default(APPLIED)
+  contractUrl  String?
+  metadata     Json?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  applicant    User              @relation(fields: [applicantId], references: [id])
+  history      StatusHistory[]
+
+  @@index([applicantId])
+  @@index([status])
+  @@map("applications")
+}
+
+model StatusHistory {
+  id             String             @id @default(cuid())
+  applicationId  String
+  previousStatus ApplicationStatus?
+  newStatus      ApplicationStatus
+  changedById    String
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+
+  application    Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedBy      User               @relation(fields: [changedById], references: [id])
+
+  @@index([applicationId])
+  @@index([changedById])
+  @@map("status_history")
+}

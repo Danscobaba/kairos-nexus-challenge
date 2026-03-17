@@ -1,0 +1,70 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Kairos Nexus — Local development stack
+#
+# Usage:
+#   docker compose up -d          # start Postgres in background
+#   docker compose up -d --build  # rebuild app image (if using the app service)
+#   docker compose down -v        # stop + remove volumes (full reset)
+#   docker compose logs -f db     # tail Postgres logs
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: kairos_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: kairos_nexus
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── NestJS App (optional — run locally with npm run start:dev instead) ──────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kairos_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/kairos_nexus?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-in-prod}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-900}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_placeholder}
+      EMAIL_FROM: ${EMAIL_FROM:-dev@localhost}
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+    ports:
+      - '3000:3000'
+    profiles:
+      - full   # only start with: docker compose --profile full up -d
+
+  # ── Adminer (lightweight DB GUI, optional) ──────────────────────────────────
+  adminer:
+    image: adminer:latest
+    container_name: kairos_adminer
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - '8080:8080'
+    profiles:
+      - tools  # only start with: docker compose --profile tools up -d
+
+volumes:
+  postgres_data:
+    driver: local

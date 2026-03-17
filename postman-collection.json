@@ -1,0 +1,339 @@
+{
+  "info": {
+    "name": "Kairos Nexus — Job Application State Machine v2",
+    "_postman_id": "kairos-nexus-collection-v2",
+    "description": "Full API collection with JWT authentication.\n\n## Quick Start\n1. Run **Login** under the Auth folder\n2. The test script auto-saves the `accessToken` and `refreshToken` variables\n3. All subsequent requests use `Bearer {{accessToken}}` automatically\n\n## Seeded accounts (password: Password123!)\n- admin@kairosnexus.com  (ADMIN)\n- hr@techcorp.com         (COMPANY)\n- recruiter@startupxyz.io (COMPANY)\n- alice@example.com       (APPLICANT)\n- bob@example.com         (APPLICANT)\n- carol@example.com       (APPLICANT)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",       "value": "http://localhost:3000/api" },
+    { "key": "accessToken",   "value": "" },
+    { "key": "refreshToken",  "value": "" },
+    { "key": "applicationId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register (APPLICANT)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"testuser@example.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"APPLICANT\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);",
+            "pm.test('Has accessToken', () => pm.expect(b.accessToken).to.be.a('string'));",
+            "pm.test('Password not exposed', () => pm.expect(b.user.password).to.be.undefined);"
+          ]}}]
+        },
+        {
+          "name": "Register (COMPANY)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"My Company HR\",\n  \"email\": \"myhr@company.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"COMPANY\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);"
+          ]}}]
+        },
+        {
+          "name": "Login — Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@kairosnexus.com\",\n  \"password\": \"Password123!\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);",
+            "pm.test('Role is ADMIN', () => pm.expect(b.user.role).to.eql('ADMIN'));",
+            "console.log('Logged in as ADMIN. Token saved.');"
+          ]}}]
+        },
+        {
+          "name": "Login — Company (HR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"hr@techcorp.com\",\n  \"password\": \"Password123!\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);",
+            "pm.test('Role is COMPANY', () => pm.expect(b.user.role).to.eql('COMPANY'));"
+          ]}}]
+        },
+        {
+          "name": "Login — Applicant (Alice)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"Password123!\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);"
+          ]}}]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/refresh", "host": ["{{baseUrl}}"], "path": ["auth","refresh"] },
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', b.accessToken);",
+            "pm.collectionVariables.set('refreshToken', b.refreshToken);",
+            "pm.test('New tokens issued', () => pm.expect(b.accessToken).to.be.a('string'));"
+          ]}}]
+        },
+        {
+          "name": "Get Profile (me)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('Has email', () => pm.expect(b.email).to.be.a('string'));",
+            "pm.test('No password field', () => pm.expect(b.password).to.be.undefined);",
+            "pm.test('Has _count.applications', () => pm.expect(b._count.applications).to.be.a('number'));"
+          ]}}]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth","logout"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 204', () => pm.response.to.have.status(204));"
+          ]}}]
+        },
+        {
+          "name": "❌ Login — Bad Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"wrongpassword\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "❌ Duplicate Registration",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alice Again\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"Password123!\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "📋 Applications",
+      "item": [
+        {
+          "name": "Create Application (login as Alice first)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications", "host": ["{{baseUrl}}"], "path": ["applications"] },
+            "body": { "mode": "raw", "raw": "{\n  \"jobTitle\": \"Senior Full Stack Engineer\",\n  \"companyName\": \"AcmeCorp\",\n  \"applicantId\": \"PASTE_ALICE_USER_ID_HERE\",\n  \"metadata\": { \"source\": \"LinkedIn\" }\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "const b = pm.response.json();",
+            "pm.collectionVariables.set('applicationId', b.id);",
+            "pm.test('Status is APPLIED', () => pm.expect(b.status).to.eql('APPLIED'));",
+            "console.log('Saved applicationId:', b.id);"
+          ]}}]
+        },
+        {
+          "name": "Get Application",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has applicant', () => pm.expect(pm.response.json().applicant).to.exist);"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "🔄 Status Transitions (login as HR first)",
+      "item": [
+        {
+          "name": "APPLIED → INTERVIEWING",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"INTERVIEWING\",\n  \"metadata\": { \"interviewDate\": \"2024-05-15\", \"interviewer\": \"Jane Smith\" }\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status = INTERVIEWING', () => pm.expect(pm.response.json().status).to.eql('INTERVIEWING'));"
+          ]}}]
+        },
+        {
+          "name": "INTERVIEWING → CONTRACTED (with contractUrl)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CONTRACTED\",\n  \"contractUrl\": \"https://contracts.acmecorp.com/offer-001.pdf\",\n  \"metadata\": { \"salaryBand\": \"L5\", \"startDate\": \"2024-06-01\" }\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status = CONTRACTED', () => pm.expect(pm.response.json().status).to.eql('CONTRACTED'));",
+            "pm.test('contractUrl saved', () => pm.expect(pm.response.json().contractUrl).to.include('acmecorp'));"
+          ]}}]
+        },
+        {
+          "name": "CONTRACTED → COMPLETED",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\",\n  \"metadata\": { \"onboardingDate\": \"2024-06-01\" }\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status = COMPLETED', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));"
+          ]}}]
+        },
+        {
+          "name": "Close Application",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CLOSED\",\n  \"metadata\": { \"reason\": \"Position filled\" }\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📜 Audit History",
+      "item": [
+        {
+          "name": "Get Application History",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/history", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","history"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('Has history array', () => pm.expect(b.history).to.be.an('array'));",
+            "pm.test('Has totalEntries', () => pm.expect(b.totalEntries).to.be.a('number'));",
+            "pm.test('Entry has changedBy', () => pm.expect(b.history[0].changedBy).to.exist);"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "🚫 Error Cases",
+      "item": [
+        {
+          "name": "❌ No Token → 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/applications/any-id", "host": ["{{baseUrl}}"], "path": ["applications","any-id"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 without token', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "❌ Invalid Transition → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 for invalid transition', () => pm.response.to.have.status(400));"
+          ]}}]
+        },
+        {
+          "name": "❌ Missing contractUrl → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CONTRACTED\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 for missing contractUrl', () => pm.response.to.have.status(400));"
+          ]}}]
+        },
+        {
+          "name": "❌ Applicant tries INTERVIEWING → 403 (login as Alice first)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["applications","{{applicationId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"INTERVIEWING\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 insufficient role', () => pm.response.to.have.status(403));"
+          ]}}]
+        },
+        {
+          "name": "❌ Application Not Found → 404",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/applications/nonexistent-id", "host": ["{{baseUrl}}"], "path": ["applications","nonexistent-id"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404', () => pm.response.to.have.status(404));"
+          ]}}]
+        }
+      ]
+    }
+  ]
+}
